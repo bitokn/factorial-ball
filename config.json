@@ -1,0 +1,8 @@
+{
+  "n_boxes": 3,
+  "healths": ["1e15", "1e10", "1e3"],
+  "simulations": [
+    { "label": "fib(n)",  "damage_fn": "fib(n)" },
+    { "label": "n!",      "damage_fn": "factorial(n)" }
+  ]
+}
