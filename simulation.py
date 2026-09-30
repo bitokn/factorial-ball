@@ -59,6 +59,11 @@ class Simulation:
         self.start_time = None
         self.elapsed = None
         self.surface = pygame.Surface((width, height))
+        # vertical mechanical energy: conserved exactly at every bounce
+        self.ball.E_vertical = (
+            self.world.gravity * (height - self.ball.radius - self.ball.y)
+            + 0.5 * self.ball.vy ** 2
+        )
 
     def start(self):
         self.start_time = time.time()
@@ -66,14 +71,11 @@ class Simulation:
     def update(self, dt):
         if self.elapsed is not None or self.start_time is None:
             return
-        self.ball.update(dt, self.world.gravity)
         damage = self.damage_fn(self.ball.bounce_count + 1)
-        for box in self.boxes:
-            if box.alive:
-                if box.resolve_collision(self.ball, damage):
-                    self.ball.bounce_count += 1
-                    break
-        hit_floor = self.world.resolve_collisions(self.ball)
+        hit_floor, hit_box = self.world.step(self.ball, dt, self.boxes)
+        if hit_box is not None:
+            hit_box.health -= damage
+            self.ball.bounce_count += 1
         if hit_floor and not any(b.alive for b in self.boxes):
             self.elapsed = time.time() - self.start_time
 
