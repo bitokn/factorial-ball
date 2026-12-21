@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factorial Ball — Growth Rate Physics Race</title>
+  <meta
+    name="description"
+    content="Interactive browser port of Factorial Ball: race bouncing balls side by side to compare how Fibonacci, factorial, exponential, polynomial, and linear damage functions break through stacked destructible boxes."
+  >
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161920'/%3E%3Ccircle cx='16' cy='12' r='6' fill='%23dc5050'/%3E%3Crect x='4' y='21' width='24' height='3' fill='%23911EB4'/%3E%3Crect x='4' y='25' width='24' height='3' fill='%23F58231'/%3E%3C/svg%3E"
+  >
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-main">
+        <div class="title-block">
+          <h1>Factorial Ball</h1>
+          <p class="subtitle">
+            Side-by-side physics race comparing mathematical growth rates. Each ball drops under
+            constant gravity (<code>980 px/s²</code>) with energy-conserving Velocity Verlet bounces,
+            dealing <code>damage_fn(n)</code> on bounce <code>n</code> against stacked boxes
+            (<code>1e3</code> → <code>1e10</code> → <code>1e15</code>) until the floor is reached.
+          </p>
+        </div>
+        <a
+          class="repo-link"
+          href="https://github.com/bitokn/factorial-ball"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View source on GitHub"
+        >
+          <svg class="repo-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+                 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01
+                 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95
+                 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68
+                 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82
+                 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013
+                 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+            />
+          </svg>
+          <span>bitokn/factorial-ball</span>
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Simulation controls">
+        <div class="toolbar-group">
+          <button id="btn-restart" type="button" class="btn btn-primary">
+            Race Again
+          </button>
+          <button id="btn-pause" type="button" class="btn btn-secondary" aria-pressed="false">
+            Pause
+          </button>
+        </div>
+
+        <div class="toolbar-group speed-control">
+          <span class="control-label" id="speed-label">Speed</span>
+          <div id="speed-group" class="segmented" role="group" aria-labelledby="speed-label"></div>
+        </div>
+
+        <div class="toolbar-group toolbar-right">
+          <span class="shortcut-hint" aria-hidden="true">Space: pause · R: restart</span>
+          <button
+            id="btn-toggle-config"
+            type="button"
+            class="btn btn-secondary"
+            aria-expanded="false"
+            aria-controls="config-drawer"
+          >
+            Configure
+          </button>
+        </div>
+      </section>
+
+      <section id="config-drawer" class="config-drawer" hidden aria-label="Experiment configuration">
+        <div class="config-grid">
+          <div class="config-col">
+            <div class="config-col-header">
+              <h2>Simulation Panels</h2>
+              <button id="btn-add-panel" type="button" class="btn btn-ghost btn-sm">+ Add Panel</button>
+            </div>
+            <p class="config-help">
+              Pick from safe preset growth functions (Fibonacci, factorial, exponential, polynomial, linear).
+            </p>
+            <div id="panel-config-list" class="config-list"></div>
+          </div>
+
+          <div class="config-col">
+            <div class="config-col-header">
+              <h2>Box Stack Healths</h2>
+              <button id="btn-add-health" type="button" class="btn btn-ghost btn-sm">+ Add Box</button>
+            </div>
+            <p class="config-help">
+              Shown top-to-bottom as stacked in the arena. Supports integers and scientific notation (e.g. <code>1e15</code>).
+            </p>
+            <div id="health-list" class="config-list"></div>
+          </div>
+        </div>
+
+        <p id="config-error" class="config-error" role="alert" hidden></p>
+
+        <div class="config-actions">
+          <button id="btn-reset-config" type="button" class="btn btn-ghost">
+            Reset Defaults
+          </button>
+          <button id="btn-apply-config" type="button" class="btn btn-primary">
+            Apply &amp; Race
+          </button>
+        </div>
+      </section>
+
+      <section id="winner-banner" class="winner-banner" role="status" aria-live="polite" hidden>
+        <div class="winner-banner-content">
+          <span class="winner-kicker">Finish</span>
+          <strong id="winner-text" class="winner-title"></strong>
+          <span id="winner-sub" class="winner-sub"></span>
+        </div>
+      </section>
+
+      <section id="arena" class="arena" aria-label="Side-by-side simulation panels"></section>
+    </main>
+
+    <footer class="site-footer">
+      <span>800×600 logical panels · Ball radius 20 · vx 200 px/s · g 980 px/s² · Box height 30 px</span>
+      <span>100% client-side · Zero external assets</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
